@@ -32,13 +32,12 @@ export const generateProposal = async (req, res) => {
     });
 
     const requestedSections = data.templateSections?.length ? data.templateSections : [
-      "introduction", "problemStatement", "proposedSolution", "scopeOfWork", "deliverables", "timeline", "pricing", "terms", "conclusion"
+      "cover", "introduction", "problemStatement", "proposedSolution", "scopeOfWork", "timeline", "pricing", "terms"
     ];
-    const jsonExample = requestedSections.map(k => `  "${k}": "..."`).join(",\n");
 
     const prompt = `
-You are an expert, professional business proposal writer. 
-Generate a strictly formatted JSON response containing exactly 9 keys representing the core sections of a high-ticket business proposal.
+You are an expert, professional business proposal writer and layout designer. 
+Generate a strictly formatted JSON ARRAY representing the distinct slides/pages of a high-ticket business proposal.
 
 Context Information:
 - Proposal Template Focus: ${data.templateName || "General Business"}
@@ -52,34 +51,52 @@ ${customFieldsStr || "No custom specifics provided. Infer based on the Template 
 
 Stylistic Guidelines:
 - Tone of Voice: ${data.tone || "Professional"}
-- Length & Formatting Constraint: ${lengthInstruction}
 - Output Requirement: DO NOT wrap the response in markdown code blocks (\`\`\`json ... \`\`\`). Return the PURE JSON string ONLY. It must be instantly parseable by JSON.parse().
 
-The JSON object MUST contain exactly these string keys to perfectly match the requested template output format. NO OTHER root keys are allowed:
-{
-${jsonExample}
-}`;
+REQUIRED OUTPUT FORMAT (JSON ARRAY):
+Every object in the array represents exactly ONE page/slide of the proposal.
+You MUST map the requested sections: [${requestedSections.join(", ")}] into discrete pages sequentially.
+
+The JSON Array must EXACTLY match this schema:
+[
+  {
+    "id": "unique-string",
+    "type": "cover", // Only use "cover", "personal_info", "dynamic", "timeline", or "thank_you"
+    "design": "modern", // Only use "modern", "minimal", "corporate", "pointers", "grid", or "split"
+    "title": "Page Headline",
+    "content": {
+      "description": "A high level overview or paragraph if applicable",
+      "points": ["Array", "of", "strings", "or structured data if you chose 'pointers' or 'grid' design"],
+      "name": "For personal_info type",
+      "degree": "For personal_info type",
+      "university": "For personal_info type",
+      "graduation": "For personal_info type",
+      "bio": "For personal_info type",
+      "organization": "For cover type",
+      "mentors": "For cover type",
+      "author": "For cover type"
+    }
+  }
+]
+`;
 
     const result = await model.generateContent(prompt);
     let text = result.response.text();
 
-    // Safely strip away markdown backticks if the model ignores the instruction
     text = text.replace(/^```json\s*/m, '').replace(/```\s*$/m, '').trim();
 
     let jsonRes;
     try {
       jsonRes = JSON.parse(text);
+      if (!Array.isArray(jsonRes)) {
+        jsonRes = [jsonRes]; // Wrap if AI hallucinates an object
+      }
     } catch (parseErr) {
       console.error("JSON parsing failed. Raw text:", text);
       return res.status(500).json({ message: "AI returned malformed JSON", raw: text });
     }
 
-    // Ensure all dynamically requested keys exist
-    requestedSections.forEach(k => {
-      if (!jsonRes[k]) jsonRes[k] = "No content generated for this section.";
-    });
-
-    return res.status(200).json(jsonRes);
+    return res.status(200).json({ pages: jsonRes });
 
   } catch (error) {
     console.error("AI Generation Error:", error);

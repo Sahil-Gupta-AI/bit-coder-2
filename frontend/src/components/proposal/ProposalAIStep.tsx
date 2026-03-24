@@ -38,8 +38,8 @@ const ProposalAIStep = ({ data, onChange }: Props) => {
         const err = await res.json();
         throw new Error(err.message || "Generation failed.");
       }
-      const sections = await res.json();
-      onChange({ sections });
+      const responseBody = await res.json();
+      onChange({ pages: responseBody.pages });
       toast({ title: "AI Generation Successful!" });
     } catch (err: any) {
       toast({ title: err.message, variant: "destructive" });
@@ -48,37 +48,11 @@ const ProposalAIStep = ({ data, onChange }: Props) => {
     }
   };
 
-  const handleRegenerate = async (key: string) => {
-    if (!data.sections) return;
-    setRegeneratingKey(key);
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5000/api/ai/generate-proposal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify(data)
-      });
-      if (!res.ok) throw new Error("Regeneration failed.");
-      const fresh = await res.json();
-      onChange({ sections: { ...data.sections, [key]: fresh[key] } });
-      toast({ title: `Regenerated ${formatLabel(key)}` });
-    } catch (err: any) {
-      toast({ title: err.message, variant: "destructive" });
-    } finally {
-      setRegeneratingKey(null);
-    }
-  };
-
-  const updateSection = (key: string, value: string) => {
-    if (!data.sections) return;
-    onChange({ sections: { ...data.sections, [key]: value } });
-  };
-
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
-        <h2 className="mb-2 text-2xl font-bold text-foreground">AI-Generated Sections</h2>
-        <p className="text-muted-foreground">Configure tone and style, then generate all proposal sections with AI.</p>
+        <h2 className="mb-2 text-2xl font-bold text-foreground">AI Deck Generation</h2>
+        <p className="text-muted-foreground">Configure tone and style, then let AI instantly build your structured presentation slides.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -108,46 +82,35 @@ const ProposalAIStep = ({ data, onChange }: Props) => {
 
       <Button onClick={handleGenerate} disabled={loading} className="gradient-primary text-primary-foreground shadow-primary hover:opacity-90 gap-2 w-full">
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-        {loading ? "Generating all sections..." : data.sections ? "Regenerate All Sections" : "Generate Content"}
+        {loading ? "Generating intelligent presentation pages..." : data.pages ? "Regenerate Entire Deck" : "Generate Pitch Deck"}
       </Button>
 
-      {data.sections && (
+      {data.pages && (
         <div className="space-y-4">
-          {sectionsList.map((key) => (
-            data.sections![key] !== undefined && (
-            <div key={key} className="rounded-xl border bg-card p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <h4 className="font-semibold text-foreground">{formatLabel(key)}</h4>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost" size="sm" className="h-8 gap-1 text-xs"
-                    onClick={() => setEditingKey(editingKey === key ? null : key)}
-                  >
-                    {editingKey === key ? <Check className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-                    {editingKey === key ? "Done" : "Edit"}
-                  </Button>
-                  <Button
-                    variant="ghost" size="sm" className="h-8 gap-1 text-xs"
-                    disabled={regeneratingKey === key}
-                    onClick={() => handleRegenerate(key)}
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${regeneratingKey === key ? "animate-spin" : ""}`} />
-                    Regenerate
-                  </Button>
+          <h3 className="font-bold text-lg mt-8 mb-4 border-b pb-2">Generated Slides ({data.pages.length})</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {data.pages.map((page, index) => (
+              <div key={index} className="rounded-xl border bg-card p-5 shadow-sm">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="bg-primary/10 text-primary font-bold px-2 py-0.5 rounded text-xs">
+                    Slide {index + 1}
+                  </div>
+                  <div className="bg-muted text-muted-foreground font-medium px-2 py-0.5 rounded text-xs uppercase tracking-wider">
+                    {page.type} - {page.design}
+                  </div>
                 </div>
+                <h4 className="font-bold text-foreground text-lg mb-2">{page.title}</h4>
+                <p className="text-sm text-muted-foreground line-clamp-3">
+                  {page.content?.description || page.content?.bio || page.content?.organization || "Structured visual components generated."}
+                </p>
+                {page.content?.points && Array.isArray(page.content.points) && (
+                  <div className="mt-3 text-xs bg-muted/50 p-2 rounded">
+                    Includes {page.content.points.length} key points/pointers
+                  </div>
+                )}
               </div>
-              {editingKey === key ? (
-                <Textarea
-                  rows={6}
-                  value={data.sections![key]}
-                  onChange={(e) => updateSection(key, e.target.value)}
-                />
-              ) : (
-                <p className="whitespace-pre-line text-sm text-muted-foreground">{data.sections![key]}</p>
-              )}
-            </div>
-            )
-          ))}
+            ))}
+          </div>
         </div>
       )}
     </div>

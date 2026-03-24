@@ -109,6 +109,16 @@ export const proposalTemplates: ProposalTemplate[] = [
     sections: ["introduction", "problem", "solution", "scope", "timeline", "pricing", "terms", "conclusion"],
     fields: ["problemStatement", "proposedSolution", "timeline", "budget", "projectScope", "deliverables", "assumptions", "additionalNotes"],
     promptStyle: "general"
+  },
+  {
+    id: "academic-gsoc",
+    name: "Academic (GSoC) Proposal",
+    category: "Academic",
+    description: "Highly structured academic or Google Summer of Code format",
+    icon: "🎓",
+    sections: ["cover", "personal_info", "motivation", "methodology", "timeline", "limitations"],
+    fields: ["projectName", "mentors", "studentName", "degree", "university", "graduationYear", "projectGoals", "methodology"],
+    promptStyle: "academic_structured"
   }
 ];
 
@@ -125,6 +135,7 @@ export const proposalThemes: ProposalTheme[] = [
   { id: "dark", name: "Dark Premium", description: "Dark UI + neon accents", colorHex: "#1f2937" },
   { id: "formal", name: "Formal Document", description: "Traditional document style", colorHex: "#4b5563" },
   { id: "service", name: "Service Business", description: "Simple business layout", colorHex: "#16a34a" },
+  { id: "research", name: "Research Presentation", description: "Vibrant orange slide-deck style", colorHex: "#f97316" },
 ];
 
 export interface ProposalSections {
@@ -137,6 +148,17 @@ export interface ProposalSections {
   pricing: string;
   terms: string;
   conclusion: string;
+}
+
+export type PageType = "cover" | "personal_info" | "timeline" | "dynamic" | "thank_you";
+export type DesignStyle = "modern" | "minimal" | "corporate" | "pointers" | "grid" | "split";
+
+export interface ProposalPage {
+  id: string;
+  type: PageType;
+  design: DesignStyle;
+  title: string;
+  content: any;
 }
 
 export interface ProposalData {
@@ -166,6 +188,7 @@ export interface ProposalData {
   tone: "Formal" | "Professional" | "Persuasive";
   proposalStyle: "Short" | "Detailed" | "Executive";
   sections: Record<string, string> | null;
+  pages: ProposalPage[] | null;
   customFields: Record<string, string>;
 }
 
@@ -196,5 +219,6 @@ export const defaultProposalData: ProposalData = {
   tone: "Professional",
   proposalStyle: "Detailed",
   sections: null,
+  pages: null,
   customFields: {},
 };
